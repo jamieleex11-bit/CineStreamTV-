@@ -1146,7 +1146,7 @@ fun CinestreamApp() {
                 TopNav(current = tab) { selectedTab -> tab = selectedTab }
                 Box(Modifier.weight(1f)) {
                     when (tab) {
-                        Tab.Home -> HomeScreen(recentList = recent, rows = rows, status = status, tmdbKey = tmdbKey, onOpen = onOpen)
+                        Tab.Home -> HomeScreen(recentList = recent, rows = rows, tvRows = tvRows, status = status, tmdbKey = tmdbKey, onOpen = onOpen)
                         Tab.Movies -> MoviesScreen(rows = movieRows, status = status, tmdbKey = tmdbKey, onOpen = onOpen)
                         Tab.TVShows -> TvShowsScreen(rows = tvRows, status = status, tmdbKey = tmdbKey, onOpen = onOpen)
                         Tab.Search -> SearchScreen(tmdbKey, rows.firstOrNull()?.list ?: emptyList(), onOpen)
@@ -1271,36 +1271,160 @@ fun StatusMessage(status: String) {
 fun HomeScreen(
     recentList: List<Title>,
     rows: List<RowData>,
+    tvRows: List<RowData>,
     status: String,
     tmdbKey: String,
     onOpen: (Title) -> Unit
 ) {
-    val listState = rememberLazyListState()
     val sz = remember { DefaultSizes }
-    val heroTitle = rows.firstOrNull()?.list?.firstOrNull()
 
     if (status != "ok") {
         StatusMessage(status)
     } else {
         LazyColumn(
-            state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(38.dp)
+            contentPadding = PaddingValues(top = 8.dp, bottom = 72.dp),
+            verticalArrangement = Arrangement.spacedBy(26.dp)
         ) {
-            if (heroTitle != null) {
-                item(key = "hero_banner") {
-                    HeroBanner(heroTitle, tmdbKey, onOpen)
+            val trendingMovies = rows.firstOrNull()?.list.orEmpty().filter { it.type == "movie" }
+            if (trendingMovies.isNotEmpty()) {
+                item(key = "debrid_trending_movies") {
+                    DebridFeatureRow("Trending Movies", trendingMovies, onOpen)
                 }
             }
+
+            val latestShows = tvRows.firstOrNull()?.list.orEmpty()
+            if (latestShows.isNotEmpty()) {
+                item(key = "debrid_latest_tv") {
+                    DebridFeatureRow("Latest TV Shows", latestShows, onOpen)
+                }
+            }
+
             if (recentList.isNotEmpty()) {
                 item(key = "continue_watching_shelf") {
                     ShelfRow("Continue Watching", recentList, sz, tmdbKey, onOpen, isWide = true)
                 }
             }
-            items(rows, key = { rowItem -> "row-${rowItem.title}" }) { row ->
+
+            items(
+                rows.filterNot { it.title == rows.firstOrNull()?.title || it.title == "Popular TV Shows" },
+                key = { rowItem -> "home-row-${rowItem.title}" }
+            ) { row ->
                 ShelfRow(row.title, row.list, sz, tmdbKey, onOpen, isWide = false)
             }
+
+            items(
+                tvRows.drop(1),
+                key = { rowItem -> "home-tv-row-${rowItem.title}" }
+            ) { row ->
+                ShelfRow(row.title, row.list, sz, tmdbKey, onOpen, isWide = false)
+            }
+        }
+    }
+}
+
+/** Debrid Stream-style row: one wide selected still, portrait posters beside it,
+ * and the selected title's metadata beneath the poster strip. */
+@Composable
+fun DebridFeatureRow(
+    title: String,
+    list: List<Title>,
+    onOpen: (Title) -> Unit
+) {
+    var selectedIndex by remember(title, list) { mutableIntStateOf(0) }
+    val selected = list.getOrNull(selectedIndex) ?: list.firstOrNull() ?: return
+    val cardHeight = 228.dp
+    val selectedWidth = 414.dp
+    val posterWidth = 148.dp
+
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            title,
+            color = Color.White.copy(alpha = 0.94f),
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 64.dp, bottom = 10.dp)
+        )
+
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = 64.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            itemsIndexed(list, key = { _, item -> "feature-${title}-${item.key}" }) { index, item ->
+                val isSelected = index == selectedIndex
+                val shape = RoundedCornerShape(8.dp)
+                Box(
+                    Modifier
+                        .width(if (isSelected) selectedWidth else posterWidth)
+                        .height(cardHeight)
+                        .clip(shape)
+                        .border(
+                            width = if (isSelected) 2.dp else 1.dp,
+                            color = if (isSelected) Color.White.copy(alpha = 0.9f) else Color.White.copy(alpha = 0.08f),
+                            shape = shape
+                        )
+                        .onFocusChanged { if (it.isFocused) selectedIndex = index }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { onOpen(item) }
+                ) {
+                    if (isSelected) {
+                        RemoteImage(
+                            img(item.backdrop ?: item.poster, "w780"),
+                            Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                        Box(
+                            Modifier.fillMaxSize().background(
+                                Brush.verticalGradient(
+                                    0f to Color.Black.copy(alpha = 0.03f),
+                                    0.55f to Color.Transparent,
+                                    1f to Color.Black.copy(alpha = 0.42f)
+                                )
+                            )
+                        )
+                    } else {
+                        RemoteImage(
+                            img(item.poster ?: item.backdrop, "w500"),
+                            Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+            }
+        }
+
+        Column(
+            Modifier
+                .padding(start = 68.dp, end = 64.dp, top = 7.dp)
+                .widthIn(max = selectedWidth + 100.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (selected.rating > 0.0) {
+                    Text(
+                        "ð ${((selected.rating / 10.0) * 100).toInt()}%",
+                        color = Color(0xFF35D07F),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Text(
+                    "${selected.year} ${if (selected.type == "tv") "TV Series" else "Movie"}",
+                    color = Color.White.copy(alpha = 0.88f),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Text(
+                selected.overview.ifBlank { selected.name },
+                color = Color.White.copy(alpha = 0.82f),
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

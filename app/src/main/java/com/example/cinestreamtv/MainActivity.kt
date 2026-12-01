@@ -2398,4 +2398,6 @@ fun SecretField(label: String, value: String, onChange: (String) -> Unit) {
                     modifier = Modifier.fillMaxWidth().focusRequester(focusReq)
                 )
             } else {
-                Text(if (va
+                val displayText = if (value.isEmpty()) "Select to add" else maskKey(value)
+                val displayColor = if (value.isEmpty()) Color.White.copy(alpha = 0.4f) else Color.White
+                Text(

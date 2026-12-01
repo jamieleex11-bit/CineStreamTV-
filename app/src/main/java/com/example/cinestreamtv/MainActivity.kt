@@ -472,7 +472,7 @@ object Tmdb {
         }
 
         val genres = o.optJSONArray("genres")?.let { g ->
-            (0 until g.length()).joinToString(" ÃÂÃÂ· ") { g.getJSONObject(it).optString("name") }
+            (0 until g.length()).joinToString(" ÃÂÃÂÃÂÃÂ· ") { g.getJSONObject(it).optString("name") }
         } ?: ""
 
         val seasons = o.optJSONArray("seasons")?.let { s ->
@@ -918,7 +918,7 @@ fun CinematicPlayerScreen(
                 ) {
                     if (resolutionState == "searching") {
                         Text("Resolving cached debrid stream...", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Text("Checking Comet & TorBox for instant playbackÃÂ¢ÃÂÃÂ¦", color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp)
+                        Text("Checking Comet & TorBox for instant playbackÃÂÃÂ¢ÃÂÃÂÃÂÃÂ¦", color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp)
                     } else {
                         Text("Playback Failed / No Cached Source", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Text("Could not resolve a playable cached video stream for this title.", color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp)
@@ -977,7 +977,7 @@ fun CinematicPlayerScreen(
                     horizontalArrangement = Arrangement.spacedBy(20.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    GlassButton("ÃÂÃÂ« 10s", modifier = Modifier.focusRequester(rewindFocus)) {
+                    GlassButton("ÃÂÃÂÃÂÃÂ« 10s", modifier = Modifier.focusRequester(rewindFocus)) {
                         val pos = exoPlayer.currentPosition
                         val target = (pos - 10000L).coerceAtLeast(0L)
                         exoPlayer.seekTo(target)
@@ -985,14 +985,14 @@ fun CinematicPlayerScreen(
                     }
 
                     GlassButton(
-                        if (isPlaying) "ÃÂ¢ÃÂÃÂ¸ Pause" else "ÃÂ¢ÃÂÃÂ¶ Play",
+                        if (isPlaying) "ÃÂÃÂ¢ÃÂÃÂÃÂÃÂ¸ Pause" else "ÃÂÃÂ¢ÃÂÃÂÃÂÃÂ¶ Play",
                         primary = true,
                         modifier = Modifier.focusRequester(playPauseFocus)
                     ) {
                         if (isPlaying) exoPlayer.pause() else exoPlayer.play()
                     }
 
-                    GlassButton("10s ÃÂÃÂ»", modifier = Modifier.focusRequester(forwardFocus)) {
+                    GlassButton("10s ÃÂÃÂÃÂÃÂ»", modifier = Modifier.focusRequester(forwardFocus)) {
                         val pos = exoPlayer.currentPosition
                         val dur = exoPlayer.duration.coerceAtLeast(0L)
                         val maxDur = if (dur > 0L) dur else pos + 10000L
@@ -1252,7 +1252,7 @@ fun NavTab(label: String, selected: Boolean, onClick: () -> Unit) {
 fun StatusMessage(status: String) {
     val msg = when (status) {
         "needkey" -> Pair("TMDB isn't configured", "This build has no TMDB key. Check the TMDB_API_KEY GitHub secret and rebuild.")
-        "loading" -> Pair("Loading Netflix Catalogs", "Fetching recommendationsÃÂ¢ÃÂÃÂ¦")
+        "loading" -> Pair("Loading Netflix Catalogs", "Fetching recommendationsÃÂÃÂ¢ÃÂÃÂÃÂÃÂ¦")
         else -> Pair("Couldn't load titles", "Check the TMDB_API_KEY GitHub secret and your internet connection, then rebuild.")
     }
     Column(
@@ -1286,7 +1286,7 @@ fun HomeScreen(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(32.dp)
+            verticalArrangement = Arrangement.spacedBy(38.dp)
         ) {
             if (heroTitle != null) {
                 item(key = "hero_banner") {
@@ -1404,7 +1404,7 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(420.dp)
+            .height(438.dp)
             .padding(horizontal = 64.dp)
             // WebView's inline video surface cannot render correctly inside Compose clipping.
             .then(if (showHeroTrailer) Modifier else Modifier.clip(shape))
@@ -1640,9 +1640,11 @@ fun NetflixCard(
     var showPreview by remember { mutableStateOf(false) }
     var trailerKey by remember { mutableStateOf<String?>(null) }
 
+    // Only resolve a trailer after the card has been selected for a moment.
+    // This avoids making a TMDB request for every card passed by the remote.
     LaunchedEffect(focused, t.key, tmdbKey) {
         if (focused) {
-            delay(1200) // Keep the requested 1.2-second focus delay.
+            delay(1200)
             if (focused) {
                 val key = Tmdb.fetchTrailerKey(t, tmdbKey)
                 if (focused && !key.isNullOrBlank()) {
@@ -1656,34 +1658,34 @@ fun NetflixCard(
         }
     }
 
-    val landscapeW = height * 1.77f
-    val targetWidth = if (isWide) landscapeW * 1.04f else landscapeW
-    
+    val landscapeW = height * 1.78f
+    val targetWidth = if (isWide) landscapeW * 1.08f else landscapeW * 1.12f
     val animatedWidth by animateDpAsState(
         targetValue = if (focused) targetWidth else normalWidth,
-        animationSpec = tween(130, easing = FastOutSlowInEasing),
-        label = "cardWidth"
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "debridCardWidth"
     )
-
-    val shape = RoundedCornerShape(10.dp)
-    val activeImageUrl = if (focused) img(t.backdrop ?: t.poster, "w500") else img(t.poster ?: t.backdrop, "w500")
+    val shape = RoundedCornerShape(12.dp)
+    val activeImageUrl = if (focused) img(t.backdrop ?: t.poster, "w780") else img(t.poster ?: t.backdrop, "w500")
     val ph = remember(t.id) { placeholder(t.id) }
-
 
     Box(
         Modifier
             .width(animatedWidth)
             .height(height)
-            .shadow(if (focused) 12.dp else 1.dp, shape)
+            .shadow(if (focused) 18.dp else 2.dp, shape)
             .zIndex(if (focused) 5f else 1f)
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) onFocused()
             }
-            // Do not clip the AndroidView while its YouTube video surface is active.
+            // WebView must not be clipped while the inline trailer is rendering.
             .then(if (showPreview) Modifier else Modifier.clip(shape))
             .background(Brush.linearGradient(ph))
-            .then(if (focused) Modifier.border(2.dp, Color.White, shape) else Modifier)
+            .then(
+                if (focused) Modifier.border(2.dp, Color.White.copy(alpha = 0.96f), shape)
+                else Modifier.border(1.dp, Color.White.copy(alpha = 0.08f), shape)
+            )
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1691,42 +1693,69 @@ fun NetflixCard(
             )
     ) {
         if (showPreview && !trailerKey.isNullOrBlank()) {
-            YouTubeTrailerPreview(
-                videoKey = trailerKey!!,
-                modifier = Modifier.fillMaxSize()
-            )
+            YouTubeTrailerPreview(videoKey = trailerKey!!, modifier = Modifier.fillMaxSize())
+        } else {
+            RemoteImage(activeImageUrl, Modifier.fillMaxSize())
+        }
+
+        // The expanded card keeps its title and information visible whether or
+        // not TMDB has a trailer for that particular title.
+        if (focused) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.8f))))
-                    .padding(10.dp),
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = if (showPreview) 0.05f else 0.12f),
+                            0.38f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.92f)
+                        )
+                    )
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 contentAlignment = Alignment.BottomStart
             ) {
-                Column {
-                    Text(t.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(2.dp))
-                    Text("${t.year}  ${String.format(Locale.US, "%.1f", t.rating)}", color = Color.White.copy(alpha = 0.75f), fontSize = 11.sp)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        t.name,
+                        color = Color.White,
+                        fontSize = if (isWide) 16.sp else 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (t.year.isNotBlank()) Text(t.year, color = Color.White.copy(alpha = 0.82f), fontSize = 11.sp)
+                        if (t.rating > 0.0) Text("â ${String.format(Locale.US, "%.1f", t.rating)}", color = Color.White.copy(alpha = 0.9f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        if (t.type == "tv") Text("TV SERIES", color = Color.White.copy(alpha = 0.72f), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    if (t.overview.isNotBlank()) {
+                        Text(
+                            t.overview,
+                            color = Color.White.copy(alpha = 0.78f),
+                            fontSize = 10.sp,
+                            lineHeight = 13.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
-        } else {
-            RemoteImage(activeImageUrl, Modifier.fillMaxSize())
-            if (isWide && t.progress > 0f) {
+        } else if (isWide && t.progress > 0f) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(8.dp)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.Black.copy(alpha = 0.55f))
+            ) {
                 Box(
                     Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(8.dp)
-                        .height(3.dp)
-                        .clip(RoundedCornerShape(50))
-                        .background(Color.Black.copy(alpha = 0.5f))
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth(t.progress)
-                            .fillMaxHeight()
-                            .background(Color(0xFFE50914))
-                    )
-                }
+                        .fillMaxWidth(t.progress)
+                        .fillMaxHeight()
+                        .background(Color(0xFFE50914))
+                )
             }
         }
     }
@@ -1821,6 +1850,21 @@ fun DetailScreen(
                 )
         )
 
+        if (!showEpisodeBrowser && !img(t.poster, "w500").isNullOrBlank()) {
+            RemoteImage(
+                img(t.poster, "w500"),
+                Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 104.dp)
+                    .width(226.dp)
+                    .height(338.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(14.dp))
+                    .shadow(18.dp, RoundedCornerShape(14.dp)),
+                contentScale = ContentScale.Crop
+            )
+        }
+
         if (showEpisodeBrowser) {
             Column(
                 Modifier
@@ -1832,7 +1876,7 @@ fun DetailScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("${t.name} ÃÂ¢ÃÂÃÂ Episodes", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    Text("${t.name} ÃÂÃÂ¢ÃÂÃÂÃÂÃÂ Episodes", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     if ((extra?.seasons?.size ?: 0) > 0) {
                         NetflixSeasonDropdownTrigger(currentSeasonName) { showSeasonPicker = true }
                     }
@@ -1870,7 +1914,7 @@ fun DetailScreen(
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
-                    .fillMaxWidth(0.6f)
+                    .fillMaxWidth(0.62f)
                     .padding(start = 72.dp, top = 36.dp, bottom = 36.dp),
                 verticalArrangement = Arrangement.Center
             ) {
@@ -1921,17 +1965,17 @@ fun DetailScreen(
                 Spacer(Modifier.height(20.dp))
 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    NetflixActionButton(playButtonText, "ÃÂ¢ÃÂÃÂ¶", primary = true, modifier = Modifier.focusRequester(playFocus)) {
+                    NetflixActionButton(playButtonText, "ÃÂÃÂ¢ÃÂÃÂÃÂÃÂ¶", primary = true, modifier = Modifier.focusRequester(playFocus)) {
                         onPlay(extra)
                     }
                     if (isShow) {
-                        NetflixActionButton("Episodes", "ÃÂ¢ÃÂÃÂ°", primary = false) { showEpisodeBrowser = true }
+                        NetflixActionButton("Episodes", "ÃÂÃÂ¢ÃÂÃÂÃÂÃÂ°", primary = false) { showEpisodeBrowser = true }
                     }
-                    NetflixActionButton(if (saved) "Remove from My List" else "Add to My List", if (saved) "ÃÂ¢ÃÂÃÂ" else "+", primary = false) {
+                    NetflixActionButton(if (saved) "Remove from My List" else "Add to My List", if (saved) "ÃÂÃÂ¢ÃÂÃÂÃÂÃÂ" else "+", primary = false) {
                         onToggleSaved()
                     }
                     if (isInContinueWatching) {
-                        NetflixActionButton("Remove from Continue Watching", "ÃÂ¢ÃÂÃÂ", primary = false) {
+                        NetflixActionButton("Remove from Continue Watching", "ÃÂÃÂ¢ÃÂÃÂÃÂÃÂ", primary = false) {
                             onRemoveRecent()
                         }
                     }
@@ -2060,7 +2104,7 @@ fun NetflixSeasonDropdownTrigger(currentSeasonName: String, onClick: () -> Unit)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(currentSeasonName, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text("ÃÂ¢ÃÂÃÂ¾", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+            Text("ÃÂÃÂ¢ÃÂÃÂÃÂÃÂ¾", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
         }
     }
 }
@@ -2098,7 +2142,7 @@ fun SeasonSelectionDialog(seasons: List<SeasonInfo>, currentSeason: Int, onSelec
                         ) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text(s.name, color = if (s.number == currentSeason) Color.White else Color.White.copy(alpha = 0.7f), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                if (s.number == currentSeason) Text("ÃÂ¢ÃÂÃÂ", color = Color(0xFF58A6FF), fontSize = 14.sp)
+                                if (s.number == currentSeason) Text("ÃÂÃÂ¢ÃÂÃÂÃÂÃÂ", color = Color(0xFF58A6FF), fontSize = 14.sp)
                             }
                         }
                     }
@@ -2159,7 +2203,7 @@ fun SearchScreen(tmdbKey: String, fallback: List<Title>, onOpen: (Title) -> Unit
         Spacer(Modifier.height(16.dp))
         when {
             tmdbKey.isBlank() -> Text("TMDB is not configured in this build.", color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp, modifier = Modifier.padding(start = 64.dp, top = 20.dp))
-            isQuery && showing.isEmpty() -> Text(if (searching) "SearchingÃÂ¢ÃÂÃÂ¦" else "No results", color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp, modifier = Modifier.padding(start = 64.dp, top = 20.dp))
+            isQuery && showing.isEmpty() -> Text(if (searching) "SearchingÃÂÃÂ¢ÃÂÃÂÃÂÃÂ¦" else "No results", color = Color.White.copy(alpha = 0.6f), fontSize = 16.sp, modifier = Modifier.padding(start = 64.dp, top = 20.dp))
             else -> ShelfRow(label, showing, sz, tmdbKey, onOpen, isWide = false)
         }
     }
@@ -2354,10 +2398,4 @@ fun SecretField(label: String, value: String, onChange: (String) -> Unit) {
                     modifier = Modifier.fillMaxWidth().focusRequester(focusReq)
                 )
             } else {
-                Text(if (value.isEmpty()) "Select to add" else maskKey(value), color = if (value.isEmpty()) Color.White.copy(alpha = 0.4f) else Color.White, fontSize = 17.sp)
-            }
-        }
-    }
-}
-
-fun maskKey(v: String): String = if (v.length <= 8) "ÃÂ¢ÃÂÃÂ¢ÃÂ¢ÃÂÃÂ¢ÃÂ¢ÃÂÃÂ¢ÃÂ¢ÃÂÃÂ¢ÃÂ¢ÃÂÃÂ¢ÃÂ¢ÃÂÃÂ¢ÃÂ¢ÃÂÃÂ¢ÃÂ¢ÃÂÃÂ¢" else v.take(4) + "ÃÂ¢ÃÂÃÂ¢ÃÂ¢ÃÂÃÂ¢ÃÂ¢ÃÂÃÂ¢ÃÂ¢ÃÂÃÂ¢ÃÂ¢ÃÂÃÂ¢ÃÂ¢ÃÂÃÂ¢ÃÂ¢ÃÂÃÂ¢ÃÂ¢ÃÂÃÂ¢" + v.takeLast(4)
+                Text(if (va

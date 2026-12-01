@@ -177,7 +177,7 @@ class TitleExtra(
 )
 
 enum class Tab(val label: String) {
-    Home("Home"), Movies("Movies"), TVShows("TV Shows"), Search("Search"), Library("Library"), Settings("Settings")
+    Home("Home"), Movies("Movies"), TVShows("TV Shows"), Search("Search"), Library("Watchlist"), Settings("Settings")
 }
 
 class Sizes(val posterH: Dp = 250.dp, val posterW: Dp = 170.dp, val cwH: Dp = 185.dp, val cwW: Dp = 328.dp)
@@ -1188,31 +1188,61 @@ fun FrameLogo(modifier: Modifier = Modifier) {
 
 @Composable
 fun TopNav(current: Tab, onSelect: (Tab) -> Unit) {
-    Box(
+    Row(
         Modifier
             .fillMaxWidth()
-            .padding(top = 16.dp, start = 64.dp, end = 64.dp, bottom = 8.dp)
+            .padding(start = 64.dp, end = 64.dp, top = 24.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            Modifier.align(Alignment.CenterStart),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             FrameLogo(Modifier.size(34.dp))
-            Spacer(Modifier.width(10.dp))
-            Text("Frame TV", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
-
+        Spacer(Modifier.weight(1f))
         Row(
             Modifier
-                .align(Alignment.Center)
                 .appleGlass(RoundedCornerShape(50), false)
-                .padding(3.dp),
+                .padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            Tab.values().forEach { tabItem ->
-                NavTab(tabItem.label, tabItem == current) { onSelect(tabItem) }
-            }
+            NavUtility("â", current == Tab.Search) { onSelect(Tab.Search) }
+            NavTab("Home", current == Tab.Home) { onSelect(Tab.Home) }
+            NavTab("Movies", current == Tab.Movies) { onSelect(Tab.Movies) }
+            NavTab("TV Shows", current == Tab.TVShows) { onSelect(Tab.TVShows) }
+            NavTab("Watchlist", current == Tab.Library) { onSelect(Tab.Library) }
         }
+        Spacer(Modifier.width(18.dp))
+        Row(
+            Modifier
+                .appleGlass(RoundedCornerShape(50), false)
+                .padding(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            NavUtility("â", false) { onSelect(Tab.Settings) }
+            NavUtility("â", current == Tab.Settings) { onSelect(Tab.Settings) }
+        }
+    }
+}
+
+@Composable
+fun NavUtility(symbol: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    var focused by remember { mutableStateOf(false) }
+    Box(
+        Modifier
+            .size(38.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .clip(shape)
+            .background(if (focused || selected) Color.White.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.08f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(symbol, color = if (focused || selected) Color(0xFF17171B) else Color.White, fontSize = 19.sp)
     }
 }
 
@@ -1252,7 +1282,7 @@ fun NavTab(label: String, selected: Boolean, onClick: () -> Unit) {
 fun StatusMessage(status: String) {
     val msg = when (status) {
         "needkey" -> Pair("TMDB isn't configured", "This build has no TMDB key. Check the TMDB_API_KEY GitHub secret and rebuild.")
-        "loading" -> Pair("Loading Frame TV Catalogs", "Fetching recommendationsÃÂÃÂ¢ÃÂÃÂÃÂÃÂ¦")
+        "loading" -> Pair("Loading Frame TV Catalogs", "Fetching recommendationsâ¦")
         else -> Pair("Couldn't load titles", "Check the TMDB_API_KEY GitHub secret and your internet connection, then rebuild.")
     }
     Column(
@@ -1286,7 +1316,7 @@ fun HomeScreen(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(top = 12.dp, bottom = 90.dp),
-            verticalArrangement = Arrangement.spacedBy(30.dp)
+            verticalArrangement = Arrangement.spacedBy(34.dp)
         ) {
             val featured = rows.firstOrNull()
             if (featured != null && featured.list.isNotEmpty()) {
@@ -1344,13 +1374,13 @@ fun DebridFeaturedRow(
         LazyRow(
             state = rowState,
             contentPadding = PaddingValues(horizontal = 64.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Top
         ) {
             itemsIndexed(titles, key = { _, item -> "debrid-${title}-${item.key}" }) { index, item ->
                 val isSelected = item.key == selectedKey
                 val cardWidth by animateDpAsState(
-                    targetValue = if (isSelected) 390.dp else 158.dp,
+                    targetValue = if (isSelected) 486.dp else 176.dp,
                     animationSpec = tween(220, easing = FastOutSlowInEasing),
                     label = "debridFeaturedCardWidth"
                 )
@@ -1358,12 +1388,12 @@ fun DebridFeaturedRow(
                 Box(
                     Modifier
                         .width(cardWidth)
-                        .height(224.dp)
+                        .height(280.dp)
                         .zIndex(if (isSelected) 2f else 1f)
                         .onFocusChanged { state ->
                             if (state.isFocused) {
                                 selectedKey = item.key
-                                scope.launch { rowState.animateScrollToItem(index) }
+                                scope.launch { rowState.animateScrollToItem(index.coerceAtMost(titles.lastIndex)) }
                             }
                         }
                         .clip(shape)
@@ -1378,7 +1408,6 @@ fun DebridFeaturedRow(
                             indication = null,
                             onClick = { selectedKey = item.key; onOpen(item) }
                         )
-                        .focusable()
                 ) {
                     RemoteImage(
                         img(if (isSelected) item.backdrop ?: item.poster else item.poster ?: item.backdrop, if (isSelected) "w780" else "w500"),

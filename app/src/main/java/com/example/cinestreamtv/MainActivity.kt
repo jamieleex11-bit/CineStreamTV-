@@ -1385,12 +1385,6 @@ fun HomeScreen(
             contentPadding = PaddingValues(top = 12.dp, bottom = 90.dp),
             verticalArrangement = Arrangement.spacedBy(34.dp)
         ) {
-            val homeHero = rows.firstOrNull()?.list?.firstOrNull()
-            if (homeHero != null) {
-                item(key = "home_hero_banner") {
-                    HeroBanner(homeHero, tmdbKey, onOpen)
-                }
-            }
             val featured = rows.firstOrNull()
             if (featured != null && featured.list.isNotEmpty()) {
                 item(key = "debrid_featured_movies") {
@@ -1615,7 +1609,7 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
     var playFocused by remember { mutableStateOf(false) }
     var heroTrailerKey by remember(t.key) { mutableStateOf<String?>(null) }
     var showHeroTrailer by remember(t.key) { mutableStateOf(false) }
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(12.dp)
     val playFocus = remember { FocusRequester() }
 
     // Start the hero trailer only after the banner has remained focused.
@@ -1638,7 +1632,7 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(420.dp)
+            .height(438.dp)
             .padding(horizontal = 64.dp)
             // WebView's inline video surface cannot render correctly inside Compose clipping.
             .then(if (showHeroTrailer) Modifier else Modifier.clip(shape))
@@ -1682,26 +1676,6 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
                     )
                 )
         )
-
-        if (!t.poster.isNullOrBlank()) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 58.dp, top = 22.dp, bottom = 22.dp)
-                    .width(174.dp)
-                    .fillMaxHeight(0.82f)
-                    .shadow(22.dp, RoundedCornerShape(12.dp))
-                    .clip(RoundedCornerShape(12.dp))
-                    .border(1.dp, Color.White.copy(alpha = 0.42f), RoundedCornerShape(12.dp))
-            ) {
-                RemoteImage(img(t.poster, "w500"), Modifier.fillMaxSize())
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        .background(Brush.verticalGradient(0f to Color.Transparent, 0.72f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.22f)))
-                )
-            }
-        }
 
         Column(
             modifier = Modifier

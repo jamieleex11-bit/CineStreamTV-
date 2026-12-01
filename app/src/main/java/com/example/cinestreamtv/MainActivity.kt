@@ -1447,7 +1447,7 @@ fun DebridFeaturedRow(
             itemsIndexed(titles, key = { _, item -> "debrid-${title}-${item.key}" }) { index, item ->
                 val isSelected = item.key == selectedKey
                 val cardWidth = if (isSelected) 486.dp else 176.dp
-                val shape = RoundedCornerShape(7.dp)
+                val shape = RoundedCornerShape(8.dp)
                 Box(
                     Modifier
                         .width(cardWidth)
@@ -1471,7 +1471,7 @@ fun DebridFeaturedRow(
                         .background(Color(0xFF17171B))
                         .border(
                             if (isSelected) 2.dp else 1.dp,
-                            if (isSelected) Color.White.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.10f),
+                            if (isSelected) Color.White.copy(alpha = 0.82f) else Color.White.copy(alpha = 0.10f),
                             shape
                         )
                         .clickable(
@@ -1488,45 +1488,49 @@ fun DebridFeaturedRow(
                         Box(
                             Modifier.fillMaxSize().background(
                                 Brush.verticalGradient(
-                                    0.42f to Color.Transparent,
-                                    1f to Color.Black.copy(alpha = 0.48f)
+                                    0f to Color.Black.copy(alpha = 0.04f),
+                                    0.34f to Color.Black.copy(alpha = 0.18f),
+                                    1f to Color.Black.copy(alpha = 0.94f)
                                 )
                             )
                         )
-                        Text(
-                            item.name,
-                            color = Color.White,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.align(Alignment.BottomStart).padding(14.dp)
-                        )
+                        Column(
+                            Modifier
+                                .align(Alignment.BottomStart)
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp, vertical = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                item.name,
+                                color = Color.White,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                            ) {
+                                if (item.rating > 0.0) {
+                                    Text("â ${String.format(Locale.US, "%.1f", item.rating)}", color = Color(0xFFFFD166), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                }
+                                if (item.year.isNotBlank()) Text(item.year, color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp)
+                                Text(if (item.type == "tv") "TV Show" else "Movie", color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp)
+                            }
+                            if (item.overview.isNotBlank()) {
+                                Text(
+                                    item.overview,
+                                    color = Color.White.copy(alpha = 0.92f),
+                                    fontSize = 12.sp,
+                                    lineHeight = 15.sp,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
-                }
-            }
-        }
-        if (selected != null) {
-            Column(
-                Modifier.padding(start = 68.dp, end = 68.dp, top = 7.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (selected.rating > 0.0) {
-                        Text("ð ${selected.rating.toInt()}%", color = Color(0xFF25D366), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    }
-                    if (selected.year.isNotBlank()) Text(selected.year, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text(if (selected.type == "tv") "TV Show" else "Movie", color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp)
-                }
-                if (selected.overview.isNotBlank()) {
-                    Text(
-                        selected.overview,
-                        color = Color.White.copy(alpha = 0.90f),
-                        fontSize = 14.sp,
-                        lineHeight = 18.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
         }
@@ -1601,7 +1605,7 @@ fun TvShowsScreen(
     }
 }
 
-// ======================= Netflix Hero Banner =======================
+// ======================= Debrid-style Hero Banner =======================
 
 @Composable
 fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
@@ -1609,7 +1613,7 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
     var playFocused by remember { mutableStateOf(false) }
     var heroTrailerKey by remember(t.key) { mutableStateOf<String?>(null) }
     var showHeroTrailer by remember(t.key) { mutableStateOf(false) }
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(10.dp)
     val playFocus = remember { FocusRequester() }
 
     // Start the hero trailer only after the banner has remained focused.
@@ -1632,7 +1636,7 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(438.dp)
+            .height(330.dp)
             .padding(horizontal = 64.dp)
             // WebView's inline video surface cannot render correctly inside Compose clipping.
             .then(if (showHeroTrailer) Modifier else Modifier.clip(shape))
@@ -1650,7 +1654,11 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
                 modifier = Modifier.fillMaxSize()
             )
         } else {
-            RemoteImage(img(t.backdrop ?: t.poster, "original"), Modifier.fillMaxSize())
+            if (!t.backdrop.isNullOrBlank()) {
+                RemoteImage(img(t.backdrop, "original"), Modifier.fillMaxSize())
+            } else {
+                Box(Modifier.fillMaxSize().background(Color(0xFF20232B)))
+            }
         }
 
         Box(
@@ -1658,8 +1666,8 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
                 .fillMaxSize()
                 .background(
                     Brush.horizontalGradient(
-                        0f to Color(0xFF141414).copy(alpha = 0.95f),
-                        0.5f to Color(0xFF141414).copy(alpha = 0.5f),
+                        0f to Color(0xFF101116).copy(alpha = 0.96f),
+                        0.62f to Color(0xFF101116).copy(alpha = 0.62f),
                         1f to Color.Transparent
                     )
                 )
@@ -1671,8 +1679,8 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
                 .background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        0.7f to Color(0xFF141414).copy(alpha = 0.4f),
-                        1f to Color(0xFF141414)
+                        0.58f to Color(0xFF101116).copy(alpha = 0.34f),
+                        1f to Color(0xFF101116).copy(alpha = 0.88f)
                     )
                 )
         )
@@ -1680,14 +1688,14 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
         Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(48.dp)
-                .fillMaxWidth(0.55f),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = 30.dp, vertical = 26.dp)
+                .fillMaxWidth(0.64f),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
             Text(
                 t.name,
                 color = Color.White,
-                fontSize = 42.sp,
+                fontSize = 34.sp,
                 fontWeight = FontWeight.Black,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1711,9 +1719,9 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
             Text(
                 t.overview.ifEmpty { "No overview available." },
                 color = Color.White.copy(alpha = 0.75f),
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                maxLines = 3,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
 
@@ -1736,10 +1744,10 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
                         indication = null,
                         onClick = { onOpen(t) }
                     )
-                    .padding(horizontal = 28.dp, vertical = 12.dp),
+                    .padding(horizontal = 22.dp, vertical = 9.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text("Play", color = playButtonContentColor, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Play", color = playButtonContentColor, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

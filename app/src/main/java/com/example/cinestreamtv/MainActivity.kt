@@ -1248,8 +1248,8 @@ fun SettingsNavButton(selected: Boolean, onClick: () -> Unit) {
             // Crisp eight-tooth gear mark, drawn locally to avoid an extra icon dependency.
             for (i in 0 until 8) {
                 val angle = Math.toRadians(i * 45.0)
-                val inner = 8.0
-                val outer = 10.5
+                val inner = 8f
+                val outer = 10.5f
                 drawLine(
                     color = c,
                     start = androidx.compose.ui.geometry.Offset(

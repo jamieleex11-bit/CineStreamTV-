@@ -1205,7 +1205,7 @@ fun TopNav(current: Tab, onSelect: (Tab) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(3.dp)
         ) {
-            NavUtility("â", current == Tab.Search) { onSelect(Tab.Search) }
+            NavUtility("search", current == Tab.Search) { onSelect(Tab.Search) }
             NavTab("Home", current == Tab.Home) { onSelect(Tab.Home) }
             NavTab("Movies", current == Tab.Movies) { onSelect(Tab.Movies) }
             NavTab("TV Shows", current == Tab.TVShows) { onSelect(Tab.TVShows) }
@@ -1219,8 +1219,53 @@ fun TopNav(current: Tab, onSelect: (Tab) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            NavUtility("â", false) { onSelect(Tab.Settings) }
-            NavUtility("â", current == Tab.Settings) { onSelect(Tab.Settings) }
+            NavUtility("cloud", false) { onSelect(Tab.Settings) }
+            SettingsNavButton(current == Tab.Settings) { onSelect(Tab.Settings) }
+        }
+    }
+}
+
+@Composable
+fun SettingsNavButton(selected: Boolean, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val active = focused || selected
+    Box(
+        Modifier
+            .size(42.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .clip(RoundedCornerShape(50))
+            .background(if (active) Color.White.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.08f))
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.size(22.dp)) {
+            val c = if (active) Color(0xFF17171B) else Color.White
+            val center = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+            // Crisp eight-tooth gear mark, drawn locally to avoid an extra icon dependency.
+            for (i in 0 until 8) {
+                val angle = Math.toRadians(i * 45.0)
+                val inner = 8.0
+                val outer = 10.5
+                drawLine(
+                    color = c,
+                    start = androidx.compose.ui.geometry.Offset(
+                        center.x + kotlin.math.cos(angle).toFloat() * inner,
+                        center.y + kotlin.math.sin(angle).toFloat() * inner
+                    ),
+                    end = androidx.compose.ui.geometry.Offset(
+                        center.x + kotlin.math.cos(angle).toFloat() * outer,
+                        center.y + kotlin.math.sin(angle).toFloat() * outer
+                    ),
+                    strokeWidth = 2.8f,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
+            }
+            drawCircle(c, radius = 6.8f, center = center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5f))
+            drawCircle(c, radius = 2.1f, center = center)
         }
     }
 }
@@ -1229,12 +1274,13 @@ fun TopNav(current: Tab, onSelect: (Tab) -> Unit) {
 fun NavUtility(symbol: String, selected: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(50)
     var focused by remember { mutableStateOf(false) }
+    val active = focused || selected
     Box(
         Modifier
             .size(38.dp)
             .onFocusChanged { focused = it.isFocused }
             .clip(shape)
-            .background(if (focused || selected) Color.White.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.08f))
+            .background(if (active) Color.White.copy(alpha = 0.88f) else Color.White.copy(alpha = 0.08f))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -1242,7 +1288,28 @@ fun NavUtility(symbol: String, selected: Boolean, onClick: () -> Unit) {
             ),
         contentAlignment = Alignment.Center
     ) {
-        Text(symbol, color = if (focused || selected) Color(0xFF17171B) else Color.White, fontSize = 19.sp)
+        Canvas(Modifier.size(20.dp)) {
+            val c = if (active) Color(0xFF17171B) else Color.White
+            val stroke = 2.0f
+            when (symbol) {
+                "search" -> {
+                    val center = androidx.compose.ui.geometry.Offset(size.width * 0.42f, size.height * 0.42f)
+                    drawCircle(c, radius = size.minDimension * 0.27f, center = center, style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
+                    drawLine(c, androidx.compose.ui.geometry.Offset(size.width * 0.62f, size.height * 0.62f), androidx.compose.ui.geometry.Offset(size.width * 0.91f, size.height * 0.91f), strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+                "cloud" -> {
+                    val cloud = Path().apply {
+                        moveTo(size.width * 0.22f, size.height * 0.72f)
+                        cubicTo(size.width * 0.05f, size.height * 0.72f, size.width * 0.07f, size.height * 0.43f, size.width * 0.28f, size.height * 0.42f)
+                        cubicTo(size.width * 0.32f, size.height * 0.13f, size.width * 0.72f, size.height * 0.13f, size.width * 0.77f, size.height * 0.43f)
+                        cubicTo(size.width * 1.02f, size.height * 0.43f, size.width * 1.00f, size.height * 0.75f, size.width * 0.78f, size.height * 0.75f)
+                        lineTo(size.width * 0.22f, size.height * 0.75f)
+                    }
+                    drawPath(cloud, c, style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                }
+                else -> drawCircle(c, radius = size.minDimension * 0.3f)
+            }
+        }
     }
 }
 
@@ -1318,6 +1385,12 @@ fun HomeScreen(
             contentPadding = PaddingValues(top = 12.dp, bottom = 90.dp),
             verticalArrangement = Arrangement.spacedBy(34.dp)
         ) {
+            val homeHero = rows.firstOrNull()?.list?.firstOrNull()
+            if (homeHero != null) {
+                item(key = "home_hero_banner") {
+                    HeroBanner(homeHero, tmdbKey, onOpen)
+                }
+            }
             val featured = rows.firstOrNull()
             if (featured != null && featured.list.isNotEmpty()) {
                 item(key = "debrid_featured_movies") {
@@ -1379,11 +1452,7 @@ fun DebridFeaturedRow(
         ) {
             itemsIndexed(titles, key = { _, item -> "debrid-${title}-${item.key}" }) { index, item ->
                 val isSelected = item.key == selectedKey
-                val cardWidth by animateDpAsState(
-                    targetValue = if (isSelected) 486.dp else 176.dp,
-                    animationSpec = tween(220, easing = FastOutSlowInEasing),
-                    label = "debridFeaturedCardWidth"
-                )
+                val cardWidth = if (isSelected) 486.dp else 176.dp
                 val shape = RoundedCornerShape(7.dp)
                 Box(
                     Modifier
@@ -1393,7 +1462,15 @@ fun DebridFeaturedRow(
                         .onFocusChanged { state ->
                             if (state.isFocused) {
                                 selectedKey = item.key
-                                scope.launch { rowState.animateScrollToItem(index.coerceAtMost(titles.lastIndex)) }
+                                scope.launch {
+                                    val visible = rowState.layoutInfo.visibleItemsInfo
+                                    val itemInfo = visible.firstOrNull { it.index == index }
+                                    val start = rowState.layoutInfo.viewportStartOffset
+                                    val end = rowState.layoutInfo.viewportEndOffset
+                                    if (itemInfo == null || itemInfo.offset < start || itemInfo.offset + itemInfo.size > end) {
+                                        rowState.animateScrollToItem(index.coerceAtMost(titles.lastIndex))
+                                    }
+                                }
                             }
                         }
                         .clip(shape)
@@ -1538,7 +1615,7 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
     var playFocused by remember { mutableStateOf(false) }
     var heroTrailerKey by remember(t.key) { mutableStateOf<String?>(null) }
     var showHeroTrailer by remember(t.key) { mutableStateOf(false) }
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(18.dp)
     val playFocus = remember { FocusRequester() }
 
     // Start the hero trailer only after the banner has remained focused.
@@ -1561,7 +1638,7 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(438.dp)
+            .height(420.dp)
             .padding(horizontal = 64.dp)
             // WebView's inline video surface cannot render correctly inside Compose clipping.
             .then(if (showHeroTrailer) Modifier else Modifier.clip(shape))
@@ -1605,6 +1682,26 @@ fun HeroBanner(t: Title, tmdbKey: String, onOpen: (Title) -> Unit) {
                     )
                 )
         )
+
+        if (!t.poster.isNullOrBlank()) {
+            Box(
+                Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 58.dp, top = 22.dp, bottom = 22.dp)
+                    .width(174.dp)
+                    .fillMaxHeight(0.82f)
+                    .shadow(22.dp, RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(12.dp))
+                    .border(1.dp, Color.White.copy(alpha = 0.42f), RoundedCornerShape(12.dp))
+            ) {
+                RemoteImage(img(t.poster, "w500"), Modifier.fillMaxSize())
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(0f to Color.Transparent, 0.72f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.22f)))
+                )
+            }
+        }
 
         Column(
             modifier = Modifier
@@ -1707,7 +1804,17 @@ fun ShelfRow(
                     height = height,
                     normalWidth = width,
                     isWide = isWide,
-                    onFocused = { scope.launch { rowState.centerItem(i, 140) } },
+                    onFocused = {
+                        scope.launch {
+                            val visible = rowState.layoutInfo.visibleItemsInfo
+                            val focusedItem = visible.firstOrNull { it.index == i }
+                            val viewportStart = rowState.layoutInfo.viewportStartOffset
+                            val viewportEnd = rowState.layoutInfo.viewportEndOffset
+                            if (focusedItem == null || focusedItem.offset < viewportStart || focusedItem.offset + focusedItem.size > viewportEnd) {
+                                rowState.animateScrollToItem(i)
+                            }
+                        }
+                    },
                     onClick = { onOpen(t) }
                 )
             }
@@ -1817,11 +1924,7 @@ fun NetflixCard(
 
     val landscapeW = height * 1.78f
     val targetWidth = if (isWide) landscapeW * 1.08f else landscapeW * 1.12f
-    val animatedWidth by animateDpAsState(
-        targetValue = if (focused) targetWidth else normalWidth,
-        animationSpec = tween(180, easing = FastOutSlowInEasing),
-        label = "debridCardWidth"
-    )
+    val animatedWidth = if (focused) targetWidth else normalWidth
     val shape = RoundedCornerShape(12.dp)
     val activeImageUrl = if (focused) img(t.backdrop ?: t.poster, "w780") else img(t.poster ?: t.backdrop, "w500")
     val ph = remember(t.id) { placeholder(t.id) }
